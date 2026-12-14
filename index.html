@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agarwal Automobiles · Fuel Ordering Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-titles">
+        <h1>Agarwal Automobiles · Fuel Ordering Dashboard</h1>
+        <div class="header-subrow">
+          <p class="subtitle">Gurgaon Consulting Group</p>
+          <span id="verified-badge" class="badge badge-verified hidden" title="Automated self-tests passed (see browser console)">
+            ✓ Model verified
+          </span>
+        </div>
+      </div>
+      <div class="header-logo-wrap">
+        <img
+          src="assets/logo.png"
+          alt="Gurgaon Consulting Group"
+          class="header-logo"
+          onerror="this.style.display='none'"
+        />
+      </div>
+    </div>
+  </header>
+
+  <nav class="sticky-nav" aria-label="Dashboard sections">
+    <div class="container nav-inner">
+      <a href="#inputs">Inputs</a>
+      <a href="#decision">Decision</a>
+      <a href="#fuel-cards">Fuel Status</a>
+      <a href="#sales-chart-section">Sales Forecast</a>
+      <a href="#stock-section">14-Day Stock</a>
+      <a href="#eoq-section">EOQ</a>
+      <a href="#service-section">Service Level</a>
+      <a href="#next-month-section">Next Month</a>
+      <a href="#alerts-section">Alerts</a>
+      <a href="#settings-section">Settings</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="fetch-error" class="error-banner hidden" role="alert">
+      Open this page through GitHub Pages or run <code>python -m http.server</code>.
+    </div>
+
+    <!-- TOP INPUTS PANEL -->
+    <section id="inputs" class="card">
+      <div class="section-header">
+        <h2>Daily Inputs</h2>
+        <div class="header-actions">
+          <button type="button" id="btn-download-csv" class="btn btn-secondary">
+            Download updated history.csv
+          </button>
+          <button type="button" id="btn-reset" class="btn btn-outline">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <div class="inputs-grid">
+        <!-- Today's Opening Stock -->
+        <div class="sub-panel">
+          <h3>Today's Opening Stock (after any delivery)</h3>
+          <div class="form-row">
+            <label for="input-today-date">Today's date</label>
+            <input type="date" id="input-today-date" />
+          </div>
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label for="input-open-diesel">Diesel (L)</label>
+              <input type="number" id="input-open-diesel" step="any" min="0" />
+            </div>
+            <div class="form-field">
+              <label for="input-open-petrol">Petrol (L)</label>
+              <input type="number" id="input-open-petrol" step="any" min="0" />
+            </div>
+            <div class="form-field">
+              <label for="input-open-hsp">HSP (L)</label>
+              <input type="number" id="input-open-hsp" step="any" min="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Yesterday's Sales -->
+        <div class="sub-panel">
+          <h3>Add Yesterday's Sales</h3>
+          <form id="add-sales-form">
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="add-date">Date</label>
+                <input type="date" id="add-date" required />
+              </div>
+              <div class="form-field">
+                <label for="add-failed">Order failed?</label>
+                <select id="add-failed">
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid-3">
+              <div class="form-field">
+                <label for="add-diesel">Diesel (L)</label>
+                <input type="number" id="add-diesel" step="any" min="0" required placeholder="e.g. 5200" />
+              </div>
+              <div class="form-field">
+                <label for="add-petrol">Petrol (L)</label>
+                <input type="number" id="add-petrol" step="any" min="0" required placeholder="e.g. 3400" />
+              </div>
+              <div class="form-field">
+                <label for="add-hsp">HSP (L)</label>
+                <input type="number" id="add-hsp" step="any" min="0" required placeholder="e.g. 360" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add / Update Day</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Editable Last 14 Days Table -->
+      <div class="history-table-wrap">
+        <div class="sub-header">
+          <h3>Last 14 Days of History (editable)</h3>
+          <span class="hint">Changes save automatically in your browser.</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Day</th>
+                <th>Diesel (L)</th>
+                <th>Petrol (L)</th>
+                <th>HSP (L)</th>
+                <th>Order Failed</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. DECISION BANNER -->
+    <section id="decision" class="decision-banner no-order" aria-live="polite">
+      <div class="decision-main" id="decision-headline">Loading…</div>
+      <div class="decision-reason" id="decision-reason"></div>
+    </section>
+
+    <!-- 2. THREE FUEL CARDS -->
+    <section id="fuel-cards" class="fuel-cards-grid">
+      <!-- Populated by app.js -->
+    </section>
+
+    <!-- 3. SALES CHART -->
+    <section id="sales-chart-section" class="card">
+      <div class="section-header">
+        <div>
+          <h2>Sales: Last 30 Days Actual &amp; Next 14 Days Forecast</h2>
+          <p class="section-note">Shaded bands indicate peak months (Apr–Jun, Oct–Nov).</p>
+        </div>
+        <div class="toggle-group" id="sales-fuel-toggle" role="group" aria-label="Select fuel for sales chart">
+          <button type="button" class="toggle-btn active" data-fuel="diesel">Diesel</button>
+          <button type="button" class="toggle-btn" data-fuel="petrol">Petrol</button>
+          <button type="button" class="toggle-btn" data-fuel="hsp">HSP</button>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="sales-chart"></canvas>
+      </div>
+    </section>
+
+    <!-- 4. PROJECTED STOCK (14 DAYS) -->
+    <section id="stock-section" class="card">
+      <div class="section-header">
+        <div>
+          <h2>Projected Stock (14-Day Outlook)</h2>
+          <p class="section-note">Opening stock rolled forward assuming forecasted sales and successful deliveries.</p>
+        </div>
+        <div class="toggle-group" id="stock-fuel-toggle" role="group" aria-label="Select fuel for stock chart">
+          <button type="button" class="toggle-btn active" data-fuel="diesel">Diesel</button>
+          <button type="button" class="toggle-btn" data-fuel="petrol">Petrol</button>
+          <button type="button" class="toggle-btn" data-fuel="hsp">HSP</button>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="stock-chart"></canvas>
+      </div>
+
+      <h3 class="mt-lg">Order Calendar</h3>
+      <div class="table-scroll">
+        <table class="data-table" id="order-calendar-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Day</th>
+              <th>Order</th>
+              <th>Truck Split</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="order-calendar-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. EOQ AND JOINT EOQ -->
+    <section id="eoq-section" class="card">
+      <h2>Economic Order Quantity (EOQ) &amp; Joint Ordering</h2>
+      <p class="section-note">Based on the last 12 months of demand in <code>monthly.csv</code>.</p>
+      <div class="table-scroll">
+        <table class="data-table" id="eoq-table">
+          <thead>
+            <tr>
+              <th>Fuel</th>
+              <th>Annual Demand (L)</th>
+              <th>Purchase Cost (₹/L)</th>
+              <th>Holding Cost H (₹/L/yr)</th>
+              <th>EOQ (L)</th>
+              <th>Orders / yr</th>
+              <th>Days Between Orders</th>
+            </tr>
+          </thead>
+          <tbody id="eoq-tbody"></tbody>
+        </table>
+      </div>
+      <div class="joint-summary" id="joint-eoq-summary"></div>
+      <div class="callout" id="eoq-takeaway"></div>
+    </section>
+
+    <!-- 6. SERVICE LEVEL -->
+    <section id="service-section" class="card">
+      <h2>Service Level &amp; Safety Factor (z)</h2>
+      <div class="table-scroll">
+        <table class="data-table" id="service-table">
+          <thead>
+            <tr>
+              <th>Fuel</th>
+              <th>Margin MB (₹/L)</th>
+              <th>Daily Holding MC (₹/L/day)</th>
+              <th>Course Service Level</th>
+              <th>Course z</th>
+              <th>z Used in Model</th>
+            </tr>
+          </thead>
+          <tbody id="service-tbody"></tbody>
+        </table>
+      </div>
+      <p class="callout">
+        We use a higher z because real sales spike harder than a bell curve.
+      </p>
+    </section>
+
+    <!-- 7. NEXT MONTH'S PLAN FOR BPCL -->
+    <section id="next-month-section" class="card">
+      <h2 id="next-month-heading">Next Month's Plan for BPCL</h2>
+      <div class="table-scroll">
+        <table class="data-table" id="next-month-table">
+          <thead>
+            <tr>
+              <th>Fuel</th>
+              <th>Last Month Actual (L)</th>
+              <th>Seasonal Factor Ratio</th>
+              <th>Planned Volume (L)</th>
+              <th>≈ Compartments (÷ 3,000 L)</th>
+            </tr>
+          </thead>
+          <tbody id="next-month-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. ALERTS -->
+    <section id="alerts-section" class="card">
+      <h2>Operational Alerts</h2>
+      <div id="alerts-list" class="alerts-list"></div>
+    </section>
+
+    <!-- COLLAPSIBLE SETTINGS -->
+    <section id="settings-section" class="card">
+      <details id="settings-details">
+        <summary class="settings-summary">
+          <span>Model Settings &amp; Parameters</span>
+          <span class="hint">Click to expand / edit</span>
+        </summary>
+        <div class="settings-body">
+          <div class="settings-grid">
+            <div class="settings-group">
+              <h3>Tank Capacity (L)</h3>
+              <label>Diesel <input type="number" data-setting="tank.diesel" step="100" /></label>
+              <label>Petrol <input type="number" data-setting="tank.petrol" step="100" /></label>
+              <label>HSP <input type="number" data-setting="tank.hsp" step="100" /></label>
+            </div>
+
+            <div class="settings-group">
+              <h3>Selling Price (₹/L)</h3>
+              <label>Diesel <input type="number" data-setting="price.diesel" step="0.01" /></label>
+              <label>Petrol <input type="number" data-setting="price.petrol" step="0.01" /></label>
+              <label>HSP <input type="number" data-setting="price.hsp" step="0.01" /></label>
+            </div>
+
+            <div class="settings-group">
+              <h3>Dealer Margin (₹/L)</h3>
+              <label>Diesel <input type="number" data-setting="margin.diesel" step="0.01" /></label>
+              <label>Petrol <input type="number" data-setting="margin.petrol" step="0.01" /></label>
+              <label>HSP <input type="number" data-setting="margin.hsp" step="0.01" /></label>
+            </div>
+
+            <div class="settings-group">
+              <h3>Truck &amp; Cost Parameters</h3>
+              <label>Truckload (L) <input type="number" data-setting="truckload" step="100" /></label>
+              <label>Compartment (L) <input type="number" data-setting="compartment" step="100" /></label>
+              <label>Usable after transit loss <input type="number" data-setting="usableFactor" step="0.001" /></label>
+              <label>Ordering cost S (₹) <input type="number" data-setting="orderingCost" step="1" /></label>
+              <label>Holding rate (%/yr) <input type="number" data-setting="holdingRatePct" step="0.1" /></label>
+              <label>Order failure p <input type="text" data-setting="failurePExpr" /></label>
+            </div>
+
+            <div class="settings-group">
+              <h3>Safety Factor z &amp; Tank Margin</h3>
+              <label>Diesel z <input type="number" data-setting="z.diesel" step="0.01" /></label>
+              <label>Petrol z <input type="number" data-setting="z.petrol" step="0.01" /></label>
+              <label>HSP z <input type="number" data-setting="z.hsp" step="0.01" /></label>
+              <label>Tank margin (× σ) <input type="number" data-setting="tankMarginSigma" step="0.1" /></label>
+            </div>
+
+            <div class="settings-group">
+              <h3>Demand σ — Peak Months (L/day)</h3>
+              <label>Diesel σ <input type="number" data-setting="sigmaPeak.diesel" step="1" /></label>
+              <label>Petrol σ <input type="number" data-setting="sigmaPeak.petrol" step="1" /></label>
+              <label>HSP σ <input type="number" data-setting="sigmaPeak.hsp" step="1" /></label>
+            </div>
+
+            <div class="settings-group">
+              <h3>Demand σ — Other Months (L/day)</h3>
+              <label>Diesel σ <input type="number" data-setting="sigmaOther.diesel" step="1" /></label>
+              <label>Petrol σ <input type="number" data-setting="sigmaOther.petrol" step="1" /></label>
+              <label>HSP σ <input type="number" data-setting="sigmaOther.hsp" step="1" /></label>
+            </div>
+
+            <div class="settings-group">
+              <h3>Forecasting Parameters</h3>
+              <label>Diesel α <input type="number" data-setting="alpha.diesel" step="0.01" /></label>
+              <label>Diesel weekday γ <input type="number" data-setting="gammaDiesel" step="0.01" /></label>
+              <label>Petrol α <input type="number" data-setting="alpha.petrol" step="0.01" /></label>
+              <label>HSP α <input type="number" data-setting="alpha.hsp" step="0.01" /></label>
+              <label>Peak weight <input type="number" data-setting="peakWeight" step="0.01" /></label>
+              <label>Peak months (CSV) <input type="text" data-setting="peakMonthsStr" /></label>
+            </div>
+          </div>
+
+          <div class="settings-si-block">
+            <h3>Seasonal Indices (Jan … Dec)</h3>
+            <div class="si-row">
+              <label for="si-diesel-input">Diesel SI</label>
+              <input type="text" id="si-diesel-input" data-setting="dieselSIStr" />
+            </div>
+            <div class="si-row">
+              <label for="si-petrol-input">Petrol SI</label>
+              <input type="text" id="si-petrol-input" data-setting="petrolSIStr" />
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button type="button" id="btn-reset-settings" class="btn btn-outline">
+              Restore Default Settings
+            </button>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- 9. FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      Method: Gurgaon Consulting Group, Agarwal Automobiles case (Ivey W17638). Matches our Excel decision tool.
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
